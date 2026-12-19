@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+# Builds hr and updates the cask in duanemay/homebrew-tap. Run by .github/workflows/release.yaml.
+version: 2
+project_name: hr
+
+builds:
+  - main: .
+    binary: hr
+    ldflags: -s -w -X main.version={{.Version}}
+    env:
+      - CGO_ENABLED=0
+    goos: [darwin, linux]
+    goarch: [amd64, arm64]
+    ignore:
+      - goos: darwin
+        goarch: amd64   # Apple Silicon only
+
+archives:
+  - formats: [binary]
+    name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+
+homebrew_casks:
+  - name: hr
+    repository:
+      owner: duanemay
+      name: homebrew-tap
+    binaries: [hr]
+    homepage: https://github.com/duanemay/humanReadable
+    description: Turn numbers in text into human-readable sizes (1536 -> 1.5K)
+    hooks:
+      post:
+        # Clear the macOS quarantine flag on the unsigned binary.
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}"]
+          end
